@@ -459,73 +459,9 @@ setInterval(()=>{
     "Errors: " + errors;
 
 },100);
-async function loadLeaderboard() {
 
-    const list = document.getElementById("leaderboard-list");
 
-    const q = query(
-        collection(db, "leaderboard"),
-        orderBy("score", "desc"),
-        limit(10)
-    );
-
-    const snapshot = await getDocs(q);
-
-    list.innerHTML = "";
-
-    snapshot.forEach((d)=>{
-
-        const data = d.data();
-
-        const li = document.createElement("li");
-
-       const currentName = localStorage.getItem("playerName");
-
-if(data.name === currentName){
-    li.textContent =
-    `${data.name} (You) - ${data.score}`;
-}else{
-    li.textContent =
-    `${data.name} - ${data.score}`;
-}
-        list.appendChild(li);
-
-    });
-
-}
-
-async function saveScore() {
-
-    const playerName =
-    document.getElementById("playerName").value.trim();
-
-    if(!playerName) return;
-    localStorage.setItem("playerName", playerName);
-    const playerRef =
-    doc(db,"leaderboard",playerName);
-
-    const existing =
-    await getDoc(playerRef);
-
-    if(
-        !existing.exists() ||
-        bestStreak > existing.data().score
-    ){
-
-        await setDoc(playerRef,{
-            name: playerName,
-            score: bestStreak
-        });
-
-        loadLeaderboard();
-
-    }
-
-}
-
-setInterval(saveScore,5000);
-
-loadLeaderboard();
+    
 </script>
 </body>
 </html>
