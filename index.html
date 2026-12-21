@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="description" content="FiveM Strafe Trainer - Practice WASD and DWAS movement combinations with BPM tracking. Improve your FiveM strafe skills.">
+
+<meta name="keywords" content="FiveM Strafe Trainer, FiveM strafe, WASD trainer, DWAS trainer, FiveM movement practice">
+
+<meta name="author" content="FiveM Strafe Trainer">
+    
+<meta name="google-site-verification" content="gtl3bLrvVMzHHgw9qRl8ZcjkFGEpVCuy4v7imWoYFaA" />
+
+<link rel="icon" type="image/png" href="favicon.png">
+
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PD9XBECX3Z"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-PD9XBECX3Z');
+</script>
+    
+<title>FiveM Strafe Trainer - WASD Movement Training</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#111;
+    color:white;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    transition:background .15s;
+}
+
+.container{
+    text-align:center;
+}
+
+#fullscreenBtn{
+    margin-bottom:15px;
+    padding:10px 20px;
+    font-size:18px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.stats{
+    display:flex;
+    justify-content:center;
+    gap:25px;
+    margin-bottom:20px;
+    font-size:22px;
+    font-weight:bold;
+    flex-wrap:wrap;
+}
+
+#combo{
+    font-size:22px;
+    margin-bottom:20px;
+}
+
+#layout{
+    display:flex;
+    align-items:center;
+    gap:40px;
+}
+#left-panel{
+    width:150px;
+    font-size:40px;
+    font-weight:bold;
+    color:red;
+    transition:.1s;
+}
+
+.shift-active{
+    color:#00ff66 !important;
+}
+
+#arena{
+    width:500px;
+    height:500px;
+    border:3px solid white;
+    position:relative;
+}
+
+#dot{
+    width:18px;
+    height:18px;
+    background:white;
+    border-radius:50%;
+    position:absolute;
+    left:241px;
+    top:241px;
+}
+
+#right-panel{
+    width:180px;
+    text-align:left;
+}
+
+.combo-text{
+    font-size:32px;
+    margin:20px 0;
+    font-weight:bold;
+}
+
+.keyboard{
+    margin-top:25px;
+}
+
+.row{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin:10px;
+}
+
+.key{
+    width:70px;
+    height:70px;
+    border:2px solid white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:28px;
+    font-weight:bold;
+    border-radius:10px;
+}
+
+.active{
+    background:#00ff66;
+    color:black;
+}
+    #resetBtn{
+    background:red;
+    color:white;
+    border:none;
+    padding:10px 15px;
+    font-size:18px;
+    font-weight:bold;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+#resetBtn:hover{
+    opacity:0.8;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <button id="fullscreenBtn">Fullscreen</button>
+    <input id="playerName" placeholder="Name" maxlength="12"
+style="
+padding:10px;
+margin-bottom:15px;
+font-size:18px;
+border-radius:8px;
+border:none;
+text-align:center;
+">
+
+
+    <div class="stats">
+        <div id="bpm">BPM: 0</div>
+        <div id="bestBpm">Best BPM: 0</div>
+        <div id="streak">Streak: 0</div>
+        <div id="bestStreak">Best Streak: 0</div>
+        <div id="errors">Errors: 0</div>
+        <button id="resetBtn">RESET</button>
+    </div>
+
+    <div id="combo">Pattern: Waiting...</div>
+
+    <div id="layout">
+<div id="leaderboard"
+style="
+margin-bottom:20px;
+font-size:18px;
+position:absolute;
+left:20px;
+top:20px;
+">
+<h2>🏆 Top 10 Leaderboard (Best Streak)</h2>
+<ol id="leaderboard-list"></ol>
+</div>
+        <div id="left-panel">
+            SHIFT
+        </div>
+
+        <div id="arena">
+            <div id="dot"></div>
+        </div>
+
+        <div id="right-panel">
+            <div class="combo-text">W A S D</div>
+            <div class="combo-text">D W A S</div>
+        </div>
+
+    </div>
+
+    <div class="keyboard">
+        <div class="row">
+            <div class="key" id="W">W</div>
+        </div>
+
+        <div class="row">
+            <div class="key" id="A">A</div>
+            <div class="key" id="S">S</div>
+            <div class="key" id="D">D</div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  query,
+  orderBy,
+  limit,
+  getDocs,
+  doc,
+  getDoc,
+  setDoc
+} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCGaQSKC8T1xSHjeC3j4GDqK-53yUFDWRQ",
+  authDomain: "fivem-strafe-trainer.firebaseapp.com",
+  projectId: "fivem-strafe-trainer",
+  storageBucket: "fivem-strafe-trainer.firebasestorage.app",
+  messagingSenderId: "400882121210",
+  appId: "1:400882121210:web:6db0aa35812a3e64960c43"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const dot = document.getElementById("dot");
+const savedName = localStorage.getItem("playerName");
+
+if(savedName){
+    document.getElementById("playerName").value = savedName;
+    document.getElementById("playerName").disabled = true;
+}
+const centerX = 241;
+const centerY = 241;
+const distance = 180;
+
+let presses = [];
+
+let bestBpm =
+parseInt(localStorage.getItem("bestBpm")) || 0;
+
+let bestStreak =
+parseInt(localStorage.getItem("bestStreak")) || 0;
+
+let streak = 0;
+let errors = 0;
+
+const patterns = [
+    ["W","A","S","D"],
+    ["D","W","A","S"]
+];
+
+let currentPattern = null;
+let index = 0;
+
+function flashRed(){
+
+    document.body.style.background = "#700";
+
+    setTimeout(()=>{
+        document.body.style.background = "#111";
+    },150);
+}
+
+function moveCenter(){
+
+    dot.style.left = centerX + "px";
+    dot.style.top = centerY + "px";
+}
+
+document.getElementById("resetBtn")
+.addEventListener("click",()=>{
+
+    streak = 0;
+    errors = 0;
+    presses = [];
+
+    bestBpm = 0;
+    bestStreak = 0;
+
+    localStorage.removeItem("bestBpm");
+    localStorage.removeItem("bestStreak");
+
+});
+
+
+document.getElementById("fullscreenBtn")
+.addEventListener("click",()=>{
+
+    if(!document.fullscreenElement){
+        document.documentElement.requestFullscreen();
+    }else{
+        document.exitFullscreen();
+    }
+
+});
+document.addEventListener("keydown",(e)=>{
+
+    if(e.key === "Shift"){
+        document.getElementById("left-panel")
+        .classList.add("shift-active");
+    }
+
+    const key = e.key.toUpperCase();
+
+    if(!["W","A","S","D"].includes(key)) return;
+
+    presses.push(Date.now());
+
+    document.getElementById(key).classList.add("active");
+
+    if(currentPattern === null){
+
+        if(key === "W"){
+            currentPattern = patterns[0];
+            index = 1;
+            document.getElementById("combo").textContent =
+            "Pattern: WASD";
+        }
+        else if(key === "D"){
+            currentPattern = patterns[1];
+            index = 1;
+            document.getElementById("combo").textContent =
+            "Pattern: DWAS";
+        }
+        else{
+            errors++;
+            streak = 0;
+            flashRed();
+            return;
+        }
+    }
+    else{
+
+        if(key === currentPattern[index]){
+
+            index++;
+
+            if(index >= currentPattern.length){
+
+                streak++;
+
+                if(streak > bestStreak){
+                    bestStreak = streak;
+                    localStorage.setItem("bestStreak", bestStreak);
+                }
+
+                index = 0;
+            }
+
+        }else{
+
+            errors++;
+            streak = 0;
+
+            flashRed();
+
+            currentPattern = null;
+            index = 0;
+
+            document.getElementById("combo").textContent =
+            "Pattern: Waiting...";
+        }
+    }
+
+    if(key==="W"){
+        dot.style.left = (centerX-distance)+"px";
+        dot.style.top = (centerY-distance)+"px";
+    }
+
+    if(key==="D"){
+        dot.style.left = (centerX+distance)+"px";
+        dot.style.top = (centerY-distance)+"px";
+    }
+
+    if(key==="S"){
+        dot.style.left = (centerX+distance)+"px";
+        dot.style.top = (centerY+distance)+"px";
+    }
+
+    if(key==="A"){
+        dot.style.left = (centerX-distance)+"px";
+        dot.style.top = (centerY+distance)+"px";
+    }
+});
+
+document.addEventListener("keyup",(e)=>{
+
+    if(e.key === "Shift"){
+        document.getElementById("left-panel")
+        .classList.remove("shift-active");
+    }
+
+    const key = e.key.toUpperCase();
+
+    if(["W","A","S","D"].includes(key)){
+        document.getElementById(key).classList.remove("active");
+        moveCenter();
+    }
+});
+
+setInterval(()=>{
+
+    const now = Date.now();
+
+    presses = presses.filter(t => now - t < 10000);
+
+    const bpm = Math.round((presses.length / 10) * 60);
+
+    if(bpm > bestBpm){
+        bestBpm = bpm;
+        localStorage.setItem("bestBpm", bestBpm);
+    }
+
+    document.getElementById("bpm").textContent =
+    "BPM: " + bpm;
+
+    document.getElementById("bestBpm").textContent =
+    "Best BPM: " + bestBpm;
+
+    document.getElementById("streak").textContent =
+    "Streak: " + streak;
+
+    document.getElementById("bestStreak").textContent =
+    "Best Streak: " + bestStreak;
+
+    document.getElementById("errors").textContent =
+    "Errors: " + errors;
+
+},100);
+async function loadLeaderboard() {
+
+    const list = document.getElementById("leaderboard-list");
+
+    const q = query(
+        collection(db, "leaderboard"),
+        orderBy("score", "desc"),
+        limit(10)
+    );
+
+    const snapshot = await getDocs(q);
+
+    list.innerHTML = "";
+
+    snapshot.forEach((d)=>{
+
+        const data = d.data();
+
+        const li = document.createElement("li");
+
+       const currentName = localStorage.getItem("playerName");
+
+if(data.name === currentName){
+    li.textContent =
+    `${data.name} (You) - ${data.score}`;
+}else{
+    li.textContent =
+    `${data.name} - ${data.score}`;
+}
+        list.appendChild(li);
+
+    });
+
+}
+
+async function saveScore() {
+
+    const playerName =
+    document.getElementById("playerName").value.trim();
+
+    if(!playerName) return;
+    localStorage.setItem("playerName", playerName);
+    const playerRef =
+    doc(db,"leaderboard",playerName);
+
+    const existing =
+    await getDoc(playerRef);
+
+    if(
+        !existing.exists() ||
+        bestStreak > existing.data().score
+    ){
+
+        await setDoc(playerRef,{
+            name: playerName,
+            score: bestStreak
+        });
+
+        loadLeaderboard();
+
+    }
+
+}
+
+setInterval(saveScore,5000);
+
+loadLeaderboard();
+</script>
+</body>
+</html>
