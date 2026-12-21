@@ -1,4 +1,4 @@
-# FiveM Strafe Trainer
+# FiveM Strafe Test
 
 A simple browser-based training tool for practicing FiveM strafe movement patterns.
 
