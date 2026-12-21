@@ -31,7 +31,7 @@ D → W → A → S
 
 ## Website
 
-https://legittrk.github.io/fivem-strafe-trainer/
+
 
 ## Purpose
 
